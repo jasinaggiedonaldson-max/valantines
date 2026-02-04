@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Valentine Puzzle</title>
+  <style>
+    body { margin: 0; }
+    canvas { display: block; }
+    button {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 10px 20px;
+      font-size: 20px;
+      color: white;
+      background-color: #ff1493;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #ff69b4;
+    }
+  </style>
+</head>
+<body>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // 1. Create the scene
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // 2. Add light to the scene
+    const light = new THREE.PointLight(0xffffff, 1, 100);
+    light.position.set(0, 5, 0);
+    scene.add(light);
+
+    // 3. Add Audio to the game
+    const listener = new THREE.AudioListener();
+    camera.add(listener);  // Attach the listener to the camera so it follows the player
+
+    // Create the audio object
+    const audio = new THREE.Audio(listener);
+
+    // Load the audio file (using "Adult Music" by Kwabena Kwabena)
+    const audioLoader = new THREE.AudioLoader();
+    audioLoader.load('adult_music_kwabena_kwabena.mp3', function(buffer) {
+      audio.setBuffer(buffer);
+      audio.setLoop(true);  // Set the song to loop
+      audio.setVolume(0.5); // Set the volume (adjust as needed)
+      audio.play();  // Start playing the song
+    });
+
+    // 4. Create a simple cube and a floor for the scene
+    const cubeGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const cubeMaterial = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+    const cube = new THREE.Mesh(cubeGeometry, cubeMaterial);
+    scene.add(cube);
+
+    const floorGeometry = new THREE.PlaneGeometry(10, 10);
+    const floorMaterial = new THREE.MeshBasicMaterial({ color: 0x999999, side: THREE.DoubleSide });
+    const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+    floor.rotation.x = Math.PI / 2; // Rotate to lie flat
+    floor.position.y = -2;
+    scene.add(floor);
+
+    // 5. Add camera controls
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+
+    // 6. Add 3D text with the name ("Brigita Caryn Addo") at the end
+    const loader = new THREE.FontLoader();
+    loader.load('https://threejs.org/examples/fonts/helvetiker_regular.typeface.json', function (font) {
+      const textGeometry = new THREE.TextGeometry('Brigita Caryn Addo', {
+        font: font,
+        size: 1,
+        height: 0.2,
+      });
+      const textMaterial = new THREE.MeshBasicMaterial({ color: 0xff1493 });
+      const textMesh = new THREE.Mesh(textGeometry, textMaterial);
+
+      // Center the text in the scene
+      textGeometry.computeBoundingBox();
+      const boundingBox = textGeometry.boundingBox;
+      const width = boundingBox.max.x - boundingBox.min.x;
+      textMesh.position.x = -width / 2;
+      textMesh.position.y = 2;
+      scene.add(textMesh);
+
+      // 7. Add a glowing effect to the text (optional)
+      let glowMaterial = new THREE.MeshBasicMaterial({ color: 0xff1493, emissive: 0xff1493, emissiveIntensity: 0.3 });
+      let glowMesh = new THREE.Mesh(textGeometry, glowMaterial);
+      glowMesh.position.copy(textMesh.position);
+      scene.add(glowMesh);
+
+      // 8. Animate the scene (cube, text, music, hearts, background color)
+      function animate() {
+        requestAnimationFrame(animate);
+
+        cube.rotation.x += 0.01;
+        cube.rotation.y += 0.01;
+
+        textMesh.rotation.x += 0.01;
+        textMesh.rotation.y += 0.01;
+
+        glowMesh.rotation.x += 0.01;
+        glowMesh.rotation.y += 0.01;
+
+        // Update background color to be more romantic
+        scene.background = new THREE.Color(0xffaabb); // Soft pink color
+
+        // Move hearts
+        hearts.forEach(heart => {
+          heart.position.y -= 0.02;
+          if (heart.position.y < -5) {
+            heart.position.y = Math.random() * 10 + 10; // Reset heart position
+          }
+        });
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    });
+
+    // 9. Create floating hearts
+    const hearts = [];
+    const heartGeometry = new THREE.SphereGeometry(0.2, 8, 8);
+    const heartMaterial = new THREE.MeshBasicMaterial({ color: 0xff1493 });
+
+    // Function to generate hearts
+    function generateHeart() {
+      const heart = new THREE.Mesh(heartGeometry, heartMaterial);
+      heart.position.set(Math.random() * 10 - 5, Math.random() * 10 + 5, Math.random() * 10 - 5);
+      scene.add(heart);
+      hearts.push(heart);
+    }
+
+    // Generate 10 hearts
+    for (let i = 0; i < 10; i++) {
+      generateHeart();
+    }
+
+    // 10. Create a simple puzzle
+    const boxSize = 1.5;
+    const boxes = [];
+    const boxMaterial = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+
+    // Create 4 boxes for the puzzle
+    for (let i = 0; i < 4; i++) {
+      const boxGeometry = new THREE.BoxGeometry(boxSize, boxSize, boxSize);
+      const box = new THREE.Mesh(boxGeometry, boxMaterial);
+      box.position.set(i * 3 - 4.5, 0, 0);
+      scene.add(box);
+      boxes.push(box);
+
+      // Add click event to change the box color
+      box.userData = { clicked: false };
+      box.onClick = function () {
+        if (!box.userData.clicked) {
+          box.material.color.set(0xff0000); // Change to red
+          box.userData.clicked = true;
+        }
+      };
+    }
+
+    // 11. Detect clicks on the boxes
+    window.addEventListener('click', (event) => {
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2(
+        (event.clientX / window.innerWidth) * 2 - 1,
+        -(event.clientY / window.innerHeight) * 2 + 1
+      );
+      raycaster.setFromCamera(mouse, camera);
+
+      const intersects = raycaster.intersectObjects(boxes);
+
+      if (intersects.length > 0) {
+        intersects[0].object.onClick();
+        checkPuzzleCompletion();
+      }
+    });
+
+    // 12. Check if all boxes are clicked and change the text to the proposal message
+    function checkPuzzleCompletion() {
+      if (boxes.every(box => box.userData.clicked)) {
+        // Show the proposal message
+        showProposalMessage();
+      }
+    }
+
+    // 13. Show "Will you be my Valentine?" button once puzzle is complete
+    function showProposalMessage() {
+      const textGeometry = new THREE.TextGeometry('Will you be my Valentine?', {
+        font: loader.parse('https://threejs.org/examples/fonts/helvetiker_regular.typeface.json'),
+        size: 1,
+        height: 0.2,
+      });
+      const textMaterial = new THREE.MeshBasicMaterial({ color: 0xff1493 });
+      const textMesh = new THREE.Mesh(textGeometry, textMaterial);
+      scene.add(textMesh);
+      textMesh.position.set(-5, 2, 0);
+    }
+
+    // 14. Camera position and rendering
+    camera.position.z = 10;
+
+  </script>
+</body>
+</html>
